@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glioma AI Agent System | Intelligent Tumor Board Classification</title>
+    <meta name="description" content="A transparent, multi-agent AI pipeline for glioma classification using DNA methylation data, XGBoost, CrewAI agents, and Human-in-the-Loop clinician review.">
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent: #7c3aed;
+            --accent-hover: #6d28d9;
+            --teal: #0ea5e9;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at top right, rgba(124, 58, 237, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at bottom left, rgba(14, 165, 233, 0.05) 0%, transparent 40%);
+        }
+
+        /* ─── Navbar ─── */
+        .navbar {
+            background: rgba(255, 255, 255, 0.85) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 1.2rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+        .navbar-brand span { color: var(--accent); }
+        .nav-links { display: flex; gap: 32px; align-items: center; margin-left: auto; }
+        .nav-links a {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--accent); }
+        .nav-badge {
+            background: rgba(124, 58, 237, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* ─── Hero ─── */
+        .hero {
+            padding: 110px 20px 90px;
+            text-align: center;
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .badge-ai {
+            display: inline-block;
+            padding: 9px 20px;
+            background: rgba(124, 58, 237, 0.09);
+            color: var(--accent);
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(124, 58, 237, 0.18);
+            animation: fadeInUp 0.6s ease both;
+        }
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -1.5px;
+            margin-bottom: 26px;
+            padding-bottom: 10px;
+            background: linear-gradient(135deg, #0f172a 0%, #4c1d95 50%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 0.7s ease 0.1s both;
+        }
+        .hero p {
+            font-size: 1.25rem;
+            line-height: 1.75;
+            color: var(--text-muted);
+            margin-bottom: 50px;
+            font-weight: 400;
+            padding: 0 20px;
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+        .hero-ctas {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.9s ease 0.3s both;
+        }
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent);
+            color: #fff;
+            padding: 18px 45px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            text-decoration: none;
+            box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.4), 0 8px 10px -6px rgba(124, 58, 237, 0.15);
+            transition: all 0.25s ease;
+        }
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px -5px rgba(124, 58, 237, 0.35);
+            color: #fff;
+            text-decoration: none;
+        }
+        .cta-btn i { margin-right: 12px; font-size: 1.2rem; }
+        .cta-btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid rgba(124, 58, 237, 0.3);
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+        .cta-btn-secondary:hover {
+            border-color: var(--accent);
+            background: rgba(124, 58, 237, 0.05);
+            color: var(--accent);
+            text-decoration: none;
+            transform: translateY(-2px);
+        }
+        .cta-btn-secondary i { margin-right: 10px; }
+
+        /* ─── Stats Strip ─── */
+        .stats-strip {
+            display: flex;
+            gap: 0;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 900px;
+            margin: 60px auto 0;
+            background: #fff;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03), 0 25px 50px -12px rgba(0,0,0,0.06);
+            overflow: hidden;
+            animation: fadeInUp 1s ease 0.4s both;
+        }
+        .stat-item {
+            flex: 1;
+            min-width: 180px;
+            padding: 30px 24px;
+            text-align: center;
+            border-right: 1px solid var(--border);
+            transition: background 0.2s;
+        }
+        .stat-item:last-child { border-right: none; }
+        .stat-item:hover { background: #f8fafc; }
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: -1px;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .stat-label { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ─── Layout ─── */
+        .container-custom { max-width: 1250px; margin: 0 auto; padding: 0 20px 80px; }
+        section.glass-card { animation: fadeInUp 0.7s ease both; }
+
+        /* ─── Glass Cards ─── */
+        .glass-card {
+            background: var(--surface);
+            border-radius: 28px;
+            padding: 50px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 25px 50px -12px rgba(0,0,0,0.06);
+            border: 1px solid rgba(255,255,255,0.9);
+            margin-bottom: 40px;
+        }
+        .section-tag {
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.82rem;
+            letter-spacing: 1.5px;
+            margin-bottom: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-tag::before {
+            content: '';
+            width: 20px;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .glass-card h2 {
+            font-size: 2.3rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            letter-spacing: -1px;
+            color: var(--text-main);
+        }
+        .glass-card > p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            max-width: 850px;
+        }
+
+        /* ─── Pipeline Stage Cards ─── */
+        .pipeline-stages {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-top: 45px;
+        }
+        .stage-card {
+            border-radius: 20px;
+            padding: 36px 28px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+        .stage-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            border-radius: 20px 20px 0 0;
+        }
+        .stage-card:hover { transform: translateY(-6px); }
+        .stage-card.blue   { background: rgba(14, 165, 233, 0.06); border-color: rgba(14, 165, 233, 0.15); }
+        .stage-card.blue::before { background: var(--teal); }
+        .stage-card.red    { background: rgba(239, 68, 68, 0.06); border-color: rgba(239, 68, 68, 0.15); }
+        .stage-card.red::before { background: var(--red); }
+        .stage-card.purple { background: rgba(124, 58, 237, 0.06); border-color: rgba(124, 58, 237, 0.15); }
+        .stage-card.purple::before { background: var(--accent); }
+        .stage-card.green  { background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.15); }
+        .stage-card.green::before { background: var(--green); }
+
+        .stage-num {
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            display: block;
+        }
+        .stage-card.blue   .stage-num { color: var(--teal); }
+        .stage-card.red    .stage-num { color: var(--red); }
+        .stage-card.purple .stage-num { color: var(--accent); }
+        .stage-card.green  .stage-num { color: var(--green); }
+
+        .stage-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 22px;
+        }
+        .stage-card.blue   .stage-icon { background: rgba(14, 165, 233, 0.12); color: var(--teal); }
+        .stage-card.red    .stage-icon { background: rgba(239, 68, 68, 0.12); color: var(--red); }
+        .stage-card.purple .stage-icon { background: rgba(124, 58, 237, 0.12); color: var(--accent); }
+        .stage-card.green  .stage-icon { background: rgba(16, 185, 129, 0.12); color: var(--green); }
+
+        .stage-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 12px; color: var(--text-main); }
+        .stage-card p  { font-size: 0.97rem; line-height: 1.65; margin: 0; color: var(--text-muted); }
+        .stage-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+        .tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        .tag-blue   { background: rgba(14, 165, 233, 0.1);  color: #0369a1; }
+        .tag-red    { background: rgba(239, 68, 68, 0.1);   color: #b91c1c; }
+        .tag-purple { background: rgba(124, 58, 237, 0.1);  color: #6d28d9; }
+        .tag-green  { background: rgba(16, 185, 129, 0.1);  color: #065f46; }
+
+        /* ─── Diagram ─── */
+        .diagram-container {
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #f1f5f9;
+            padding: 30px;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+            border: 1px solid #e2e8f0;
+            margin-top: 35px;
+        }
+        .diagram-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            cursor: zoom-in;
+            transition: transform 0.3s ease;
+        }
+        .diagram-container img:hover { transform: scale(1.01); }
+        .diagram-caption {
+            margin-top: 20px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ─── Feature Rows ─── */
+        .feature-row {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            margin-top: 55px;
+        }
+        .feature-row.reverse { flex-direction: row-reverse; }
+        .feature-row-text { flex: 1; text-align: left; }
+        .feature-row-text h3 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+        .feature-row-text p {
+            font-size: 1.05rem;
+            line-height: 1.75;
+            color: var(--text-muted);
+            margin-bottom: 0;
+        }
+        .feature-row-media { flex: 1.2; }
+        .feature-visual {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 45px -10px rgba(0,0,0,0.12);
+        }
+
+        /* Animated code block for Classification Layer */
+        .code-block {
+            background: #0f172a;
+            border-radius: 16px;
+            padding: 28px;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.88rem;
+            line-height: 1.7;
+            box-shadow: 0 20px 45px -10px rgba(0,0,0,0.35);
+        }
+        .code-block .line { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+        .code-block .ln { color: #475569; min-width: 18px; user-select: none; }
+        .code-kw { color: #a78bfa; font-weight: 600; }
+        .code-fn { color: #34d399; }
+        .code-str { color: #fbbf24; }
+        .code-cm { color: #64748b; font-style: italic; }
+        .code-num { color: #f87171; }
+
+        /* Agent cards visual */
+        .agents-visual {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .agent-card-mini {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            transition: all 0.25s ease;
+        }
+        .agent-card-mini:hover { transform: translateX(5px); border-color: rgba(124,58,237,0.3); }
+        .agent-mini-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .agent-card-mini .agent-name { font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+        .agent-card-mini .agent-role { font-size: 0.82rem; color: var(--text-muted); }
+
+        /* HITL visual */
+        .hitl-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 45px -10px rgba(0,0,0,0.1);
+        }
+        .hitl-step {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 18px 24px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.2s;
+        }
+        .hitl-step:last-child { border-bottom: none; }
+        .hitl-step:hover { background: #faf8ff; }
+        .hitl-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+        .hitl-step-text .step-name { font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+        .hitl-step-text .step-desc { font-size: 0.82rem; color: var(--text-muted); }
+        .hitl-connector { width: 2px; height: 20px; background: var(--border); margin-left: 16px; }
+
+        /* Highlight callout */
+        .callout-highlight {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.04) 0%, rgba(14, 165, 233, 0.04) 100%);
+            border: 1px solid rgba(124, 58, 237, 0.12);
+            border-radius: 20px;
+            padding: 45px;
+            margin-top: 50px;
+            text-align: center;
+        }
+        .callout-highlight h3 { font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+        .callout-highlight p  { font-size: 1.1rem; color: var(--text-muted); max-width: 850px; margin: 0 auto; line-height: 1.75; }
+
+        /* Markers / biomarker chips */
+        .biomarker-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+        .biomarker-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border: 1px solid;
+        }
+        .chip-purple { background: rgba(124,58,237,0.08); color: #6d28d9; border-color: rgba(124,58,237,0.2); }
+        .chip-amber  { background: rgba(245,158,11,0.08); color: #92400e; border-color: rgba(245,158,11,0.2); }
+        .chip-green  { background: rgba(16,185,129,0.08); color: #065f46; border-color: rgba(16,185,129,0.2); }
+        .chip-blue   { background: rgba(14,165,233,0.08); color: #0369a1; border-color: rgba(14,165,233,0.2); }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: #fffbeb;
+            border-left: 5px solid var(--amber);
+            padding: 28px 32px;
+            border-radius: 16px;
+            color: #b45309;
+            font-size: 1rem;
+            font-weight: 500;
+            display: flex;
+            gap: 22px;
+            align-items: flex-start;
+            margin-top: 20px;
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.1);
+        }
+        .disclaimer i { font-size: 1.5rem; margin-top: 3px; flex-shrink: 0; }
+
+        /* Footer */
+        footer {
+            background: #0f172a;
+            color: #94a3b8;
+            padding: 70px 20px 40px;
+            margin-top: 40px;
+        }
+        .footer-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 50px;
+            margin-bottom: 60px;
+        }
+        .footer-brand-name { font-size: 1.3rem; font-weight: 800; color: #fff; margin-bottom: 16px; letter-spacing: -0.5px; }
+        .footer-brand-name span { color: #a78bfa; }
+        .footer-brand-desc { font-size: 0.95rem; line-height: 1.7; color: #64748b; }
+        .footer-col h4 { color: #ffffff; font-size: 1.05rem; font-weight: 700; margin-bottom: 22px; letter-spacing: -0.3px; }
+        .footer-col ul { list-style: none; padding: 0; margin: 0; }
+        .footer-col li { margin-bottom: 14px; }
+        .footer-col a { color: #94a3b8; text-decoration: none; transition: color 0.2s; display: inline-flex; align-items: center; font-size: 0.95rem; }
+        .footer-col a i { margin-right: 10px; width: 18px; text-align: center; }
+        .footer-col a:hover { color: #ffffff; }
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+            padding-top: 35px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.92rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .hero h1 { font-size: 2.8rem; }
+            .feature-row, .feature-row.reverse { flex-direction: column; gap: 30px; }
+            .feature-row-text { text-align: center; }
+            .pipeline-stages { grid-template-columns: 1fr 1fr; }
+            .footer-grid { grid-template-columns: 1fr; gap: 35px; }
+        }
+        @media (max-width: 600px) {
+            .glass-card { padding: 30px 24px; }
+            .hero h1 { font-size: 2.2rem; }
+            .pipeline-stages { grid-template-columns: 1fr; }
+            .stat-item { min-width: 140px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── Navbar ─── -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid" style="max-width: 1250px; margin: 0 auto; width: 100%; display: flex; align-items: center;">
+            <a class="navbar-brand" href="#">Mamatjan <span>Lab</span> | Glioma AAS</a>
+            <div class="nav-links d-none d-md-flex">
+                <a href="#overview">Overview</a>
+                <a href="#pipeline">Pipeline</a>
+                <a href="#agents">Agents</a>
+                <a href="#hitl">HITL Loop</a>
+                <span class="nav-badge"><i class="fas fa-circle mr-1" style="font-size:0.5rem; vertical-align: middle;"></i> Research Build</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ─── Hero ─── -->
+    <section class="hero">
+        <div class="badge-ai"><i class="fas fa-dna mr-2"></i> Multi-Agent AI Classification System</div>
+        <h1>Glioma AI Agent System</h1>
+        <p>A transparent, agentic framework for WHO CNS5-aligned glioma classification using DNA methylation profiling, XGBoost inference, explainable SHAP attribution, and a clinician-in-the-loop revision protocol.</p>
+        <div class="hero-ctas">
+            <a href="#pipeline" id="cta-pipeline" class="cta-btn-secondary">
+                <i class="fas fa-sitemap"></i> Explore Pipeline
+            </a>
+        </div>
+
+        <!-- Stats Strip -->
+        <div class="stats-strip">
+            <div class="stat-item">
+                <div class="stat-number">50</div>
+                <div class="stat-label">Subjects Evaluated</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">3</div>
+                <div class="stat-label">CrewAI Agents</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">WHO<br><span style="font-size:1.1rem;">CNS5</span></div>
+                <div class="stat-label">Guideline-Aligned</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">HITL</div>
+                <div class="stat-label">Clinician Review</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-custom">
+
+        <!-- ─── Overview ─── -->
+        <section class="glass-card" id="overview">
+            <div class="section-tag">Project Overview</div>
+            <h2>Transparent Genomic Intelligence</h2>
+            <p>The Glioma AI Agent System is a research-grade, multi-agent pipeline engineered for reproducible and explainable glioma subtype classification. By grounding every classification decision in measurable genomic evidence — DNA methylation beta-values, XGBoost posterior probabilities, and TreeSHAP attribution scores — the system achieves clinical traceability that purely generative LLM approaches cannot provide.</p>
+            <p>The pipeline operationalizes the WHO CNS5 2021 classification framework, targeting the three diagnostically critical molecular biomarkers: <strong>IDH mutation status</strong>, <strong>MGMT promoter methylation</strong>, and <strong>1p/19q codeletion</strong>. A three-agent CrewAI architecture orchestrates classification, contextual revision, and interactive Q&A — all subject to a clinician-driven Human-in-the-Loop override protocol.</p>
+
+            <div class="biomarker-row">
+                <span class="biomarker-chip chip-purple"><i class="fas fa-dna"></i> IDH Mutation</span>
+                <span class="biomarker-chip chip-amber"><i class="fas fa-shield-alt"></i> MGMT Methylation</span>
+                <span class="biomarker-chip chip-blue"><i class="fas fa-code-branch"></i> 1p/19q Codeletion</span>
+                <span class="biomarker-chip chip-green"><i class="fas fa-microscope"></i> WHO CNS5 Aligned</span>
+                <span class="biomarker-chip chip-purple"><i class="fas fa-robot"></i> CrewAI Orchestration</span>
+                <span class="biomarker-chip chip-green"><i class="fas fa-user-md"></i> HITL Protocol</span>
+            </div>
+        </section>
+
+        <!-- ─── Pipeline Stages ─── -->
+        <section class="glass-card" id="pipeline">
+            <div class="section-tag">Architecture</div>
+            <h2>Four-Stage Processing Pipeline</h2>
+            <p>The system executes four deterministic, sequential stages before exposing the classification result to clinician review. Each stage is independently verifiable and produces structured, auditable artifacts.</p>
+
+            <div class="pipeline-stages">
+                <div class="stage-card blue">
+                    <span class="stage-num">Stage 01</span>
+                    <div class="stage-icon"><i class="fas fa-table"></i></div>
+                    <h3>Classification Layer</h3>
+                    <p>Raw DNA methylation beta-value arrays are passed to a pre-trained XGBoost classifier that outputs subtype posterior probabilities. TreeSHAP decomposition then identifies the top-10 most influential CpG probes, which are subsequently mapped to human-readable gene names.</p>
+                    <div class="stage-tags">
+                        <span class="tag tag-blue">XGBoost</span>
+                        <span class="tag tag-blue">TreeSHAP</span>
+                        <span class="tag tag-blue">450K Array</span>
+                    </div>
+                </div>
+
+                <div class="stage-card red">
+                    <span class="stage-num">Stage 02</span>
+                    <div class="stage-icon"><i class="fas fa-shield-alt"></i></div>
+                    <h3>Guardrail Engine</h3>
+                    <p>Posterior probabilities are evaluated against confidence thresholds calibrated per molecular marker. Cases falling below threshold trigger Guardrail Constraints that flag the classification as uncertain and prevent downstream agents from generating high-confidence clinical language.</p>
+                    <div class="stage-tags">
+                        <span class="tag tag-red">Confidence Thresholding</span>
+                        <span class="tag tag-red">IDH · MGMT · 1p/19q</span>
+                    </div>
+                </div>
+
+                <div class="stage-card purple">
+                    <span class="stage-num">Stage 03</span>
+                    <div class="stage-icon"><i class="fas fa-robot"></i></div>
+                    <h3>CrewAI Agents</h3>
+                    <p>A three-agent CrewAI framework handles classification synthesis, contextual report revision, and interactive clinical Q&A. Each agent is grounded in the guardrail-validated output and has access to a RAG-indexed WHO CNS5 guidelines corpus to ensure citation-backed responses.</p>
+                    <div class="stage-tags">
+                        <span class="tag tag-purple">Agent 1: Classify</span>
+                        <span class="tag tag-purple">Agent 2: Revise</span>
+                        <span class="tag tag-purple">Agent 3: Q&A</span>
+                    </div>
+                </div>
+
+                <div class="stage-card green">
+                    <span class="stage-num">Stage 04</span>
+                    <div class="stage-icon"><i class="fas fa-user-check"></i></div>
+                    <h3>HITL Review Loop</h3>
+                    <p>The clinician reviews a structured draft report and either confirms (Agree) or provides structured feedback (Disagree/Override). Disagreements are routed back to the Revision Agent with feedback history, producing an updated draft. The loop terminates on agreement, generating a Final Report and immutable Audit Log.</p>
+                    <div class="stage-tags">
+                        <span class="tag tag-green">Audit Log</span>
+                        <span class="tag tag-green">Override Protocol</span>
+                        <span class="tag tag-green">Final Report</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── System Diagram ─── -->
+        <section class="glass-card">
+            <div class="section-tag">System Visualization</div>
+            <h2>Full Architecture Flow Diagram</h2>
+            <p>The diagram below maps the complete data flow from raw methylation input through each processing stage to the final clinician-approved classification report.</p>
+            <div class="diagram-container">
+                <img src="static/assets/pipeline_diagram.png" alt="Glioma AI Agent System — Full Pipeline Architecture" id="pipeline-diagram">
+                <p class="diagram-caption">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    Figure 1. Full architectural blueprint of the Glioma AI Agent System. Click/zoom for detail. Dashed arrows indicate feedback paths; solid arrows indicate deterministic data flow.
+                </p>
+            </div>
+        </section>
+
+        <!-- ─── Deep Dive: Classification + Guardrail ─── -->
+        <section class="glass-card" id="agents">
+            <div class="section-tag">Deep Dive</div>
+            <h2>Explainability & Guardrail Design</h2>
+            <p>Every classification is inherently explainable. The pipeline refuses to generate clinical language unless the underlying evidence meets the calibrated confidence threshold — preventing dangerous over-confident outputs in ambiguous genomic cases.</p>
+
+            <div class="feature-row">
+                <div class="feature-row-text">
+                    <h3>XGBoost + TreeSHAP Classification</h3>
+                    <p>The XGBoost classifier is trained on the TCGA and UCSF-PDGM methylation reference cohorts. For every inference pass, TreeSHAP decomposes the model's decision into per-feature additive contributions. The top-10 contributing CpG probes are translated from Illumina IDs (e.g., <code>cg04130931</code>) into biologically interpretable gene names (e.g., <em>MGMT</em>, <em>IDH1</em>) using a curated probe annotation manifest.</p>
+                    <div class="biomarker-row" style="margin-top: 16px;">
+                        <span class="biomarker-chip chip-blue">TCGA Reference Cohort</span>
+                        <span class="biomarker-chip chip-blue">UCSF-PDGM</span>
+                        <span class="biomarker-chip chip-purple">SHAP Waterfall Plots</span>
+                    </div>
+                </div>
+                <div class="feature-row-media">
+                    <div class="code-block">
+                        <div class="line"><span class="ln">1</span><span class="code-cm"># Classification Layer inference pass</span></div>
+                        <div class="line"><span class="ln">2</span><span class="code-kw">from</span> <span>xgboost</span> <span class="code-kw">import</span> <span class="code-fn">XGBClassifier</span></div>
+                        <div class="line"><span class="ln">3</span><span class="code-kw">import</span> <span>shap</span></div>
+                        <div class="line"><span class="ln">4</span>&nbsp;</div>
+                        <div class="line"><span class="ln">5</span><span class="code-cm"># Load pre-trained model object</span></div>
+                        <div class="line"><span class="ln">6</span>model = <span class="code-fn">load</span>(<span class="code-str">"glioma_xgb_v5.pkl"</span>)</div>
+                        <div class="line"><span class="ln">7</span>proba = model.<span class="code-fn">predict_proba</span>(beta_values)</div>
+                        <div class="line"><span class="ln">8</span>&nbsp;</div>
+                        <div class="line"><span class="ln">9</span><span class="code-cm"># TreeSHAP explainer</span></div>
+                        <div class="line"><span class="ln">10</span>explainer = shap.<span class="code-fn">TreeExplainer</span>(model)</div>
+                        <div class="line"><span class="ln">11</span>shap_vals = explainer.<span class="code-fn">shap_values</span>(beta_values)</div>
+                        <div class="line"><span class="ln">12</span>&nbsp;</div>
+                        <div class="line"><span class="ln">13</span><span class="code-cm"># Extract top-10 features → gene names</span></div>
+                        <div class="line"><span class="ln">14</span>top10 = <span class="code-fn">get_top_features</span>(</div>
+                        <div class="line"><span class="ln">15</span>&nbsp;&nbsp;&nbsp;&nbsp;shap_vals, probe_manifest, n=<span class="code-num">10</span></div>
+                        <div class="line"><span class="ln">16</span>)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature-row reverse">
+                <div class="feature-row-text">
+                    <h3>CrewAI Agent Orchestration</h3>
+                    <p>Three specialized CrewAI agents collaborate via structured message passing. The <strong>Classification Agent</strong> drafts the initial molecular summary. The <strong>Revision Agent</strong> incorporates feedback history and iterates the report on clinician disagreement. The <strong>Q&A Agent</strong> handles asynchronous clinical questions, retrieving WHO CNS5 guideline citations via a local RAG corpus to ensure every answer is grounded in authoritative literature.</p>
+                </div>
+                <div class="feature-row-media">
+                    <div class="agents-visual">
+                        <div class="agent-card-mini">
+                            <div class="agent-mini-icon" style="background:rgba(14,165,233,0.12); color:var(--teal);">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div>
+                                <div class="agent-name">Classification Agent (Agent 1)</div>
+                                <div class="agent-role">Synthesizes genomic evidence into a structured draft classification report</div>
+                            </div>
+                        </div>
+                        <div class="agent-card-mini">
+                            <div class="agent-mini-icon" style="background:rgba(124,58,237,0.12); color:var(--accent);">
+                                <i class="fas fa-pen-nib"></i>
+                            </div>
+                            <div>
+                                <div class="agent-name">Revision Agent (Agent 2)</div>
+                                <div class="agent-role">Iterates draft report with clinician feedback history on HITL disagreement</div>
+                            </div>
+                        </div>
+                        <div class="agent-card-mini">
+                            <div class="agent-mini-icon" style="background:rgba(16,185,129,0.12); color:var(--green);">
+                                <i class="fas fa-comments"></i>
+                            </div>
+                            <div>
+                                <div class="agent-name">Q&A Agent (Agent 3)</div>
+                                <div class="agent-role">Answers clinician questions using RAG-indexed WHO CNS5 guidelines corpus</div>
+                            </div>
+                        </div>
+                        <div class="agent-card-mini">
+                            <div class="agent-mini-icon" style="background:rgba(245,158,11,0.12); color:var(--amber);">
+                                <i class="fas fa-book-open"></i>
+                            </div>
+                            <div>
+                                <div class="agent-name">WHO CNS5 RAG Corpus</div>
+                                <div class="agent-role">Local vector-indexed guideline store for grounded citation retrieval</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── HITL Loop ─── -->
+        <section class="glass-card" id="hitl">
+            <div class="section-tag">Human-in-the-Loop</div>
+            <h2>Clinician Review & Audit Protocol</h2>
+            <p>The HITL loop is the cornerstone of the system's clinical safety design. No classification report is finalized without explicit clinician sign-off. Every feedback cycle, override decision, and report revision is captured in an immutable, timestamped Audit Log for full regulatory traceability.</p>
+
+            <div class="feature-row">
+                <div class="feature-row-text">
+                    <h3>Agree / Disagree / Override</h3>
+                    <p>After reviewing the draft classification report, the clinician selects one of three actions: <strong>Agree</strong> — finalizes the report and closes the audit record; <strong>Disagree</strong> — routes structured written feedback back to the Revision Agent for an updated draft; <strong>Override</strong> — allows the clinician to directly amend the classification, with the amendment and rationale recorded in the audit log. The loop continues iteratively until the clinician agrees, ensuring no report is ever auto-finalized.</p>
+                </div>
+                <div class="feature-row-media">
+                    <div class="hitl-flow">
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(14,165,233,0.12);color:var(--teal);"><i class="fas fa-file-alt"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Draft Report Generated</div>
+                                <div class="step-desc">Agent 1 produces structured molecular classification report</div>
+                            </div>
+                        </div>
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(124,58,237,0.12);color:var(--accent);"><i class="fas fa-user-md"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Clinician Review</div>
+                                <div class="step-desc">Expert evaluates classification logic and evidence chain</div>
+                            </div>
+                        </div>
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(16,185,129,0.12);color:var(--green);"><i class="fas fa-check-circle"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Agree → Finalize</div>
+                                <div class="step-desc">Classification locked; Audit Log sealed with timestamp</div>
+                            </div>
+                        </div>
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(239,68,68,0.12);color:var(--red);"><i class="fas fa-redo"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Disagree → Revision Cycle</div>
+                                <div class="step-desc">Feedback passed to Agent 2; updated draft returned for re-review</div>
+                            </div>
+                        </div>
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(245,158,11,0.12);color:var(--amber);"><i class="fas fa-exclamation-circle"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Override → Direct Amendment</div>
+                                <div class="step-desc">Clinician correction recorded with rationale in immutable log</div>
+                            </div>
+                        </div>
+                        <div class="hitl-step">
+                            <div class="hitl-dot" style="background:rgba(124,58,237,0.12);color:var(--accent);"><i class="fas fa-lock"></i></div>
+                            <div class="hitl-step-text">
+                                <div class="step-name">Final Report & Audit Log</div>
+                                <div class="step-desc">Immutable record of full decision chain issued for archival</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout-highlight">
+                <h3><i class="fas fa-balance-scale mr-2"></i> Anti-Hallucination by Design</h3>
+                <p>Unlike end-to-end LLM pipelines, the system separates deterministic genomic inference (XGBoost) from generative synthesis (CrewAI). The Guardrail Engine acts as a semantic firewall: agents cannot generate high-confidence diagnostic language unless the upstream classifier meets the confidence threshold. This prevents the most dangerous failure mode in clinical AI — confident, fluent, and factually wrong outputs.</p>
+            </div>
+        </section>
+
+        <!-- ─── Disclaimer ─── -->
+        <div class="disclaimer">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong style="display: block; margin-bottom: 6px;">Research and Scientific Disclaimer</strong>
+                This system, including the CrewAI agent integration and associated XGBoost + TreeSHAP pipeline logic, is explicitly engineered for academic research, machine learning evaluation, and decision-support exploration architecture. It strictly does not replace professional medical judgment, active diagnosis, or regulated clinical treatment.  All results require independent clinical validation before any application in a patient-facing context.
+            </div>
+        </div>
+
+    </div><!-- /container-custom -->
+
+    <!-- ─── Footer ─── -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <div class="footer-brand-name">Mamatjan <span>Lab</span></div>
+                <p class="footer-brand-desc">Developing transparent, explainable AI systems for neuro-oncology research. The Glioma AI Agent System is part of an ongoing research program in clinical decision support and human-AI collaboration.</p>
+            </div>
+            <div class="footer-col">
+                <h4>More Projects</h4>
+                <ul>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> MedGemma MRI Insights</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Stroke Risk Recommender</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> OODA CDSS</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Mamatjan Lab Portal</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Academic Footprint</h4>
+                <ul>
+                    <li><a href="https://ca.linkedin.com/in/yasin-mamatjan-22599364" target="_blank"><i class="fab fa-linkedin"></i> LinkedIn Network</a></li>
+                    <li><a href="https://www.researchgate.net/profile/Yasin-Mamatjan" target="_blank"><i class="fab fa-researchgate"></i> ResearchGate</a></li>
+                    <li><a href="https://scholar.google.ca/citations?user=-8wYvDIAAAAJ&hl=en" target="_blank"><i class="fas fa-graduation-cap"></i> Google Scholar</a></li>
+                    <li><a href="https://github.com/Jamil-Ur-Reza/Glioma_AAS" target="_blank"><i class="fab fa-github"></i> GitHub Repository</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Mamatjan Lab Cognitive Systems Research. All rights reserved.
+        </div>
+    </footer>
+
+</body>
+</html>
